@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Ladders: Bottom Start Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --p1: #00f2ff; --p2: #ff0055; --p3: #00ff88; --p4: #ffea00;
+        }
+
+        body {
+            background: var(--bg); color: white; font-family: 'Poppins', sans-serif;
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start; /* Mengubah posisi ke atas */
+            min-height: 100vh; margin: 0; overflow: hidden;
+            padding-top: 20px; /* Memberi jarak sedikit dari tepi atas */
+        }
+
+        /* --- SIDEBAR PANEL --- */
+        .sidebar {
+            width: 300px; padding: 20px; background: rgba(15, 15, 20, 0.95);
+            border-right: 1px solid #333; height: 95vh; display: flex;
+            flex-direction: column; box-shadow: 5px 0 30px rgba(0,0,0,0.5);
+            border-radius: 0 0 15px 0;
+        }
+
+        h1 { font-family: 'Orbitron'; font-size: 1.2rem; color: var(--p1); text-shadow: 0 0 10px var(--p1); margin-bottom: 20px; }
+
+        .setup-section { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #222; }
+        
+        .player-card {
+            padding: 8px 12px; margin: 5px 0; border-radius: 8px;
+            background: #15151b; border: 1px solid #333; display: none;
+            transition: 0.3s; font-size: 0.8rem;
+        }
+
+        .player-card.active { border-color: inherit; box-shadow: 0 0 10px currentColor; background: rgba(255,255,255,0.05); }
+
+        #dice-view {
+            font-size: 3.5rem; font-family: 'Orbitron'; height: 80px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 10px 0; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+        
+        button {
+            font-family: 'Orbitron'; font-weight: bold; padding: 10px;
+            border-radius: 8px; cursor: pointer; border: none; transition: 0.3s; font-size: 0.8rem;
+        }
+
+        #roll-btn { background: var(--p1); color: #000; }
+        #roll-btn:disabled { background: #333; color: #777; cursor: not-allowed; }
+        
+        .reset-btn { background: transparent; border: 1px solid #ff4444; color: #ff4444; }
+        .reset-btn:hover { background: #ff4444; color: #fff; }
+
+        .add-btn { background: #333; color: #fff; margin-bottom: 10px; width: 100%; }
+
+        /* --- BOARD AREA (Dibuat Lebih Naik) --- */
+        #board-area { 
+            position: relative; 
+            padding: 0 40px; /* Menghilangkan padding atas agar naik */
+            margin-top: 10px; 
+        }
+        
+        #board {
+            display: grid; 
+            grid-template-columns: repeat(10, 55px); /* Mengecilkan sedikit ukuran kotak (dari 60 ke 55) */
+            grid-template-rows: repeat(10, 55px); 
+            gap: 4px;
+            background: #000; padding: 10px; border-radius: 12px;
+            border: 2px solid #222; box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+
+        .cell {
+            width: 55px; height: 55px; background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.03); display: flex;
+            align-items: center; justify-content: center; font-size: 0.7rem;
+            color: #444; position: relative; border-radius: 4px;
+        }
+
+        .special { font-weight: bold; color: #fff; }
+        .up { color: #00ff88; } .down { color: #ff9900; }
+
+        /* --- TOKENS --- */
+        .token {
+            width: 20px; height: 20px; border-radius: 50%; position: absolute;
+            transition: all 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045); z-index: 10;
+            border: 2px solid rgba(255,255,255,0.5); pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h1>NEON LADDERS</h1>
+    
+    <div class="setup-section">
+        <button class="add-btn" id="add-player-btn" onclick="addPlayer()">+ TAMBAH PEMAIN</button>
+        <div id="player-list">
+            <div id="card-1" class="player-card" style="display:block; border-color: var(--p1); color: var(--p1);">P1 - Pos: 1</div>
+            <div id="card-2" class="player-card" style="border-color: var(--p2); color: var(--p2);">P2 - Pos: 1</div>
+            <div id="card-3" class="player-card" style="border-color: var(--p3); color: var(--p3);">P3 - Pos: 1</div>
+            <div id="card-4" class="player-card" style="border-color: var(--p4); color: var(--p4);">P4 - Pos: 1</div>
+        </div>
+    </div>
+
+    <div id="dice-view">?</div>
+    
+    <div class="btn-group">
+        <button id="roll-btn" onclick="takeTurn()">KOCOK DADU</button>
+        <button class="reset-btn" onclick="resetGame()">RESET GAME</button>
+    </div>
+    <p id="info-text" style="text-align:center; font-size:0.75rem; margin-top:15px; color: var(--p1);">Giliran Player 1</p>
+</div>
+
+<div id="board-area">
+    <div id="board"></div>
+    <div id="tok-1" class="token" style="background: var(--p1); box-shadow: 0 0 15px var(--p1);"></div>
+    <div id="tok-2" class="token" style="background: var(--p2); box-shadow: 0 0 15px var(--p2); display:none;"></div>
+    <div id="tok-3" class="token" style="background: var(--p3); box-shadow: 0 0 15px var(--p3); display:none;"></div>
+    <div id="tok-4" class="token" style="background: var(--p4); box-shadow: 0 0 15px var(--p4); display:none;"></div>
+</div>
+
+<script>
+    const warps = { 3:22, 8:30, 28:65, 58:77, 75:95, 32:10, 48:26, 62:18, 94:70, 98:80 };
+    let playerCount = 1;
+    let players = [{pos: 1}]; 
+    let turn = 0;
+    let moving = false;
+
+    function buildBoard() {
+        const b = document.getElementById('board');
+        b.innerHTML = '';
+        for (let r = 9; r >= 0; r--) {
+            let rowCells = [];
+            for (let c = 0; c < 10; c++) {
+                let num;
+                if (r % 2 === 0) { num = (r * 10) + c + 1; } 
+                else { num = (r * 10) + (9 - c) + 1; }
+                rowCells.push(num);
+            }
+            rowCells.forEach(n => {
+                const d = document.createElement('div');
+                d.className = 'cell'; d.id = 'c' + n;
+                if(warps[n]) {
+                    d.classList.add('special', warps[n]>n?'up':'down');
+                    d.innerHTML = n + (warps[n]>n?' △':' ▽');
+                } else d.innerText = n;
+                b.appendChild(d);
+            });
+        }
+    }
+
+    function addPlayer() {
+        if (playerCount < 4) {
+            playerCount++;
+            players.push({pos: 1});
+            document.getElementById('card-'+playerCount).style.display = 'block';
+            document.getElementById('tok-'+playerCount).style.display = 'block';
+            moveToken(playerCount, 1);
+            if(playerCount === 4) document.getElementById('add-player-btn').style.display = 'none';
+        }
+    }
+
+    function moveToken(pIdx, pos) {
+        const cell = document.getElementById('c' + pos);
+        const bRect = document.getElementById('board').getBoundingClientRect();
+        const cRect = cell.getBoundingClientRect();
+        const tok = document.getElementById('tok-' + pIdx);
+        
+        // Ukuran kotak sekarang 55px, jadi tengahnya sekitar 27.5px
+        const mid = 27.5;
+        const offsets = [[-10,-10], [10,-10], [-10,10], [10,10]];
+        tok.style.left = (cRect.left - bRect.left + mid + offsets[pIdx-1][0] - 10) + 'px';
+        tok.style.top = (cRect.top - bRect.top + mid + offsets[pIdx-1][1] - 10) + 'px';
+    }
+
+    function takeTurn() {
+        if (moving) return;
+        moving = true;
+        document.getElementById('roll-btn').disabled = true;
+        const roll = Math.floor(Math.random()*6)+1;
+        document.getElementById('dice-view').innerText = roll;
+
+        setTimeout(() => {
+            let p = players[turn];
+            p.pos += roll;
+            if (p.pos > 100) p.pos = 100;
+            moveToken(turn+1, p.pos);
+            
+            setTimeout(() => {
+                if(warps[p.pos]) {
+                    p.pos = warps[p.pos];
+                    moveToken(turn+1, p.pos);
+                }
+                updateUI();
+                if (p.pos === 100) {
+                    alert("PLAYER " + (turn+1) + " MENANG!");
+                    resetGame();
+                } else { nextPlayer(); }
+            }, 600);
+        }, 400);
+    }
+
+    function nextPlayer() {
+        document.getElementById('card-'+(turn+1)).classList.remove('active');
+        turn = (turn + 1) % playerCount;
+        document.getElementById('card-'+(turn+1)).classList.add('active');
+        const nextColor = getComputedStyle(document.getElementById('card-'+(turn+1))).borderColor;
+        document.getElementById('info-text').innerText = "Giliran Player " + (turn+1);
+        document.getElementById('info-text').style.color = nextColor;
+        document.getElementById('roll-btn').disabled = false;
+        moving = false;
+    }
+
+    function updateUI() {
+        players.forEach((p, i) => {
+            document.getElementById('card-'+(i+1)).innerText = `P${i+1} - Pos: ${p.pos}`;
+        });
+    }
+
+    function resetGame() { location.reload(); }
+
+    buildBoard();
+    window.onload = () => { 
+        players.forEach((_, i) => moveToken(i+1, 1)); 
+        document.getElementById('card-1').classList.add('active'); 
+    };
+</script>
+</body>
+</html>
